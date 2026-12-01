@@ -1,3 +1,4 @@
+import {finalVisuals} from './course-final.js';
 import {animationVisuals} from './course-animation.js';
 import {nextVisuals} from './course-next.js';
 export const lessonVisuals = [
@@ -13,4 +14,4 @@ export const lessonVisuals = [
   {file:'10-project.svg',alt:'Итоговый проект проходит три этапа: сформулировать цель, собрать и проверить игру, показать код и результат.',caption:'Небольшая законченная игра — уже настоящий результат.',summaries:['Выбери одну цель и заверши короткий проходимый уровень.','Добавь своё изменение кода и понятное последствие ошибки игрока.','На защите покажи цель, компоненты, свой код и исправление после теста.'],flow:['Заверши мини-игру','Скачай и проверь JSON','Покажи и объясни результат'],question:'Как проверить, что проект можно передать другому ученику?',options:['Посмотреть только название','Сделать скриншот','Скачать JSON, открыть и пройти игру'],correct:2,answer:'Скачать JSON, открыть его и проверить сцену, изображения, скрипты и прохождение.'}
 ];
 
-lessonVisuals.push(...nextVisuals,...animationVisuals);
+lessonVisuals.push(...nextVisuals,...animationVisuals,...finalVisuals);

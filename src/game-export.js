@@ -7,9 +7,9 @@ export async function exportGame(project,load=async path=>{
   if(!response.ok)throw new Error('Не удалось загрузить '+path);
   return response.text();
 }){
-  const [physics,runtime,worker,render,audio,rig,effects]=await Promise.all(['./engine/physics.js','./engine/runtime.js','./engine/worker.js','./render.js','./audio.js','./rig.js','./effects.js'].map(load));
+  const [physics,runtime,worker,render,audio,rig,effects,background]=await Promise.all(['./engine/physics.js','./engine/runtime.js','./engine/worker.js','./render.js','./audio.js','./rig.js','./effects.js','./background.js'].map(load));
   const workerSource=[rig,effects,physics,runtime,worker].map(plain).join('\n');
-  const script=plain(rig)+'\n'+plain(render)+'\n'+plain(audio)+'\n('+standalone.toString()+')('+JSON.stringify(project)+','+JSON.stringify(workerSource)+');';
+  const script=plain(background)+'\n'+plain(rig)+'\n'+plain(render)+'\n'+plain(audio)+'\n('+standalone.toString()+')('+JSON.stringify(project)+','+JSON.stringify(workerSource)+');';
   return `<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHTML(project.name)}</title><style>body{margin:0;background:#191d20;color:#e0ecd6;font:16px system-ui;text-align:center}header{padding:12px;display:flex;gap:16px;justify-content:center;align-items:center;flex-wrap:wrap}button{font:inherit;padding:8px 16px;cursor:pointer}main{height:75vh;position:relative}canvas{width:100%;height:100%;outline:none}#status{white-space:pre-wrap;min-height:2em}h1{font-size:18px}p{margin:8px}</style><header><h1>${escapeHTML(project.name)}</h1><button id="start">Играть / заново</button><button id="pause" disabled>Пауза</button><button id="mute">Звук: вкл.</button><button id="effects-toggle">Эффекты: вкл.</button><span id="score"></span></header><main><canvas tabindex="0" aria-label="Игра"></canvas></main><p id="status" role="status">Нажми «Играть». Управление зависит от игры; обычно A/D, стрелки и пробел.</p><script>${inline(script)}</script></html>`;
 }
 function standalone(project,source){

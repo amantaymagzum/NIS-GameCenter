@@ -1,5 +1,5 @@
 export async function connectBrowser() {
- const pages=await(await fetch('http://127.0.0.1:9222/json/list')).json();
+ const pages=await(await fetch((process.env.QA_CDP_URL||'http://127.0.0.1:9222')+'/json/list')).json();
  const page=pages.find(p=>p.type==='page');if(!page)throw new Error('No browser tab. Start Edge/Chrome with --remote-debugging-port=9222.');
  const socket=new WebSocket(page.webSocketDebuggerUrl),pending=new Map();let id=0;const events=[];
  socket.addEventListener('message',event=>{const m=JSON.parse(event.data);if(m.id){const p=pending.get(m.id);if(p){pending.delete(m.id);m.error?p.reject(new Error(m.error.message)):p.resolve(m.result);}}else events.push(m);});

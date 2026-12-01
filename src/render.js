@@ -1,9 +1,10 @@
+import {drawBackground} from './background.js';
 import {drawRig,rigPose} from './rig.js';
 const TAU=Math.PI*2;
 export const palette=[{kind:'player',name:'Игрок',note:'Движение и прыжок',color:'#f6a664'},{kind:'platform',name:'Платформа',note:'Поверхность',color:'#9ccf91'},{kind:'coin',name:'Монетка',note:'Триггер',color:'#c1a2ff'},{kind:'crate',name:'Ящик',note:'Физический объект',color:'#d1a278'},{kind:'circle',name:'Мяч',note:'Круглый коллайдер',color:'#85c9d8'},{kind:'flag',name:'Финиш',note:'Конец уровня',color:'#c5ed8a'},{kind:'sprite',name:'Спрайт',note:'Пустой объект',color:'#b8b0fa'},{kind:'camera',name:'Камера',note:'Область просмотра',color:'#afbdd1'}];
 export function drawSprite(ctx,s,time=0,images=new Map()) {
   const w=s.width,h=s.height,x=-w/2,y=-h/2;
-  if(s.assetId&&images.get(s.assetId)?.complete){ctx.drawImage(images.get(s.assetId),x,y,w,h);return;}
+  if(s.assetId&&images.get(s.assetId)?.complete){ctx.imageSmoothingEnabled=false;ctx.drawImage(images.get(s.assetId),x,y,w,h);return;}
   ctx.fillStyle=s.color;
   if(s.kind==='player'){
     ctx.fillRect(x+3,y+10,w-6,h-16);ctx.fillRect(x+5,y,w-10,13);ctx.fillRect(x,y+12,w,14);
@@ -92,20 +93,14 @@ export class Viewport {
     const {scale,ox,oy}=this.metrics(),p=this.project,scene=p.scene;
     ctx.save();ctx.translate(ox,oy);ctx.scale(scale,scale);
     const camera=this.runtime?.objects.find(o=>o.camera);
-    ctx.fillStyle=(this.runtime?camera?.camera.background:null)||scene.background;ctx.fillRect(0,0,scene.width,scene.height);
+    drawBackground(ctx,scene,this.images,this.runtime?camera?.camera.background:null);
     if(this.grid&&!this.runtime){ctx.strokeStyle='#ffffff06';ctx.lineWidth=1/scale;ctx.beginPath();for(let x=0;x<=scene.width;x+=32){ctx.moveTo(x,0);ctx.lineTo(x,scene.height);}for(let y=0;y<=scene.height;y+=32){ctx.moveTo(0,y);ctx.lineTo(scene.width,y);}ctx.stroke();}
-    // Simple, code-drawn scenery keeps the starter independent of external assets.
-    ctx.save();ctx.beginPath();ctx.rect(0,0,scene.width,scene.height);ctx.clip();
-    ctx.fillStyle='#a3c8b01c';for(const [x,y]of [[95,84],[181,153],[340,70],[475,140],[620,91],[805,110],[898,62],[550,220]]){ctx.fillRect(x,y,3,3);}
-    ctx.strokeStyle='#a0b8a21b';ctx.lineWidth=1;ctx.beginPath();ctx.arc(792,108,34,0,TAU);ctx.stroke();ctx.fillStyle='#97b29b0b';ctx.beginPath();ctx.arc(792,108,29,0,TAU);ctx.fill();
-    ctx.fillStyle='#293a38';ctx.beginPath();ctx.moveTo(0,430);ctx.lineTo(115,343);ctx.lineTo(255,453);ctx.lineTo(402,400);ctx.lineTo(575,480);ctx.lineTo(760,354);ctx.lineTo(960,455);ctx.lineTo(960,540);ctx.lineTo(0,540);ctx.fill();
-    ctx.fillStyle='#2e413b';ctx.beginPath();ctx.moveTo(0,491);ctx.lineTo(182,429);ctx.lineTo(322,492);ctx.lineTo(625,425);ctx.lineTo(817,484);ctx.lineTo(960,433);ctx.lineTo(960,540);ctx.lineTo(0,540);ctx.fill();ctx.restore();
     ctx.strokeStyle='#ffffff18';ctx.lineWidth=1/scale;ctx.strokeRect(0,0,scene.width,scene.height);
     const objects=this.runtime?.objects||p.objects;
     for(const o of [...objects].filter(o=>o.active!==false).sort((a,b)=>(a.sprite?.layer||0)-(b.sprite?.layer||0))){
       const t=o.transform;ctx.save();ctx.translate(t.x,t.y);ctx.rotate(t.rotation*Math.PI/180);ctx.scale(t.scaleX,t.scaleY);
-      if(o.sprite?.visible!==false&&o.sprite&&!o.rig?.hideSprite)drawSprite(ctx,o.sprite,this.runtime?this.time:0,this.images);
-      if(o.rig)drawRig(ctx,o.rig,o.animation);
+      if(o.sprite?.visible!==false&&o.sprite&&!(o.rig?.hideSprite&&o.rig.visible!==false))drawSprite(ctx,o.sprite,this.runtime?this.time:0,this.images);
+      if(o.rig&&o.rig.visible!==false)drawRig(ctx,o.rig,o.animation);
       if(o.camera&&!this.runtime){ctx.strokeStyle=o.id===this.selected?'#c5ed8a':'#9aafb355';ctx.lineWidth=1.5/scale;ctx.strokeRect(-14,-10,22,20);ctx.beginPath();ctx.moveTo(8,-5);ctx.lineTo(17,-10);ctx.lineTo(17,10);ctx.lineTo(8,5);ctx.stroke();}
       if(this.colliders&&o.collider&&!this.runtime){const c=o.collider;ctx.save();ctx.translate(c.offsetX,c.offsetY);ctx.strokeStyle=c.isTrigger?'#d7a6ff':'#c5ed8a';ctx.lineWidth=1/scale;ctx.setLineDash([4/scale,3/scale]);if(c.type==='circle'){ctx.beginPath();ctx.arc(0,0,c.radius,0,TAU);ctx.stroke();}else ctx.strokeRect(-c.width/2,-c.height/2,c.width,c.height);ctx.restore();}
       if(o.id===this.selected&&!this.runtime){const sw=(o.sprite?.width||34)+8,sh=(o.sprite?.height||28)+8;ctx.strokeStyle='#c5ed8a';ctx.fillStyle='#c5ed8a12';ctx.lineWidth=1/scale;ctx.fillRect(-sw/2,-sh/2,sw,sh);ctx.strokeRect(-sw/2,-sh/2,sw,sh);ctx.fillStyle='#d5f1ac';for(const [x,y]of [[-sw/2,-sh/2],[sw/2,-sh/2],[-sw/2,sh/2],[sw/2,sh/2]])ctx.fillRect(x-2/scale,y-2/scale,4/scale,4/scale);}

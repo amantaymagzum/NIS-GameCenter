@@ -1,3 +1,4 @@
+import {validateBackdrop} from './background.js';
 import {validateRig} from './rig.js';
 import {LESSON_COUNT} from './course.js';
 export const VERSION = 1;
@@ -100,6 +101,7 @@ export function validateProject(value) {
   if(value.lesson!==undefined&&(!Number.isInteger(value.lesson)||value.lesson<0||value.lesson>=LESSON_COUNT))fail('Некорректный номер урока.');
   if(value.completedLessons!==undefined&&(!Array.isArray(value.completedLessons)||!value.completedLessons.every(n=>Number.isInteger(n)&&n>=0&&n<LESSON_COUNT)))fail('Некорректный список пройденных уроков.');
   if (!finite(value.scene.width,100,4096)||!finite(value.scene.height,100,4096)||!finite(value.scene.gravity,-10000,10000)||!/^#[\da-f]{6}$/i.test(value.scene.background)) fail('Некорректные настройки сцены.');
+  if(value.scene.backdrop!==undefined)validateBackdrop(value.scene.backdrop);
   const ids=new Set();
   for (const o of value.objects) {
     if (!o||typeof o.id!=='string'||!o.id||o.id.length>128||o.id.includes('|')||ids.has(o.id)||typeof o.name!=='string'||typeof o.tag!=='string'||typeof o.active!=='boolean') fail('Некорректный объект или повторяющийся ID.');
@@ -117,9 +119,11 @@ export function validateProject(value) {
   for(const a of value.assets) {
     if(!a||typeof a.id!=='string'||assetIds.has(a.id)||typeof a.name!=='string'||!['script','image'].includes(a.type)) fail('Некорректный ресурс.');
     assetIds.add(a.id);
+    if(a.category!==undefined&&(!['character','object','background'].includes(a.category)||a.type!=='image'))fail('Некорректная категория изображения.');
     if(a.type==='script'&&(typeof a.code!=='string'||a.code.length>100000)) fail('Скрипт слишком большой или повреждён.');
     if(a.type==='image'&&(typeof a.data!=='string'||!/^data:image\/(png|jpeg|webp);base64,/.test(a.data)||a.data.length>6000000)) fail('Допустимы изображения PNG, JPEG и WebP до 4 МБ.');
   }
+  if(value.scene.backdrop?.assetId&&!value.assets.some(a=>a.id===value.scene.backdrop.assetId&&a.type==='image'))fail('Не найдена картинка фона.');
   for(const o of value.objects) {
     if(o.script && !value.assets.some(a=>a.type==='script'&&a.id===o.script.assetId)) fail(`Не найден скрипт: ${o.name}`);
     if(o.sprite?.assetId && !value.assets.some(a=>a.type==='image'&&a.id===o.sprite.assetId)) fail(`Не найдено изображение: ${o.name}`);
