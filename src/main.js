@@ -1,3 +1,6 @@
+import {referenceMarkup,scriptRecipes} from './project-guide.js';
+import {spriteEditorMarkup,mountSpriteEditor} from './sprite-editor.js';
+import {backgroundMarkup,mountBackgroundEditor} from './background-editor.js';
 import {rigEditorMarkup,mountRigEditor} from './rig-editor.js';
 import {chapters,chapterLabel} from './chapters.js';
 import {exportGame} from './game-export.js';
@@ -32,7 +35,7 @@ root.innerHTML=`
  <div class="workspace-bar">
   <div class="workspace-label"><span class="tiny-square"></span>МАСТЕРСКАЯ ИГР <span class="slash">/</span><span class="muted">2D</span></div>
   <div class="transport"><button id="play" class="play-button" title="Запустить / остановить (F5)">${icon('play',14)}<span>Играть</span><kbd>F5</kbd></button><button id="pause" class="icon-button" disabled title="Пауза">${icon('pause',14)}</button><button id="step" class="icon-button" disabled title="Один шаг">${icon('step',14)}</button></div>
-  <div class="workspace-tools"><button id="undo" class="icon-button" title="Отменить (Ctrl+Z)">${icon('undo')}</button><button id="redo" class="icon-button" title="Повторить (Ctrl+Shift+Z)">${icon('redo')}</button><span class="tool-divider"></span><button id="scene-settings" class="icon-button" title="Настройки сцены">${icon('settings')}</button></div>
+  <div class="workspace-tools"><button id="undo" class="icon-button" title="Отменить (Ctrl+Z)">${icon('undo')}</button><button id="redo" class="icon-button" title="Повторить (Ctrl+Shift+Z)">${icon('redo')}</button><span class="tool-divider"></span><button id="background-open" class="quiet-button" title="Цвет, тема или картинка фона">Фон сцены</button><button id="scene-settings" class="icon-button" title="Настройки сцены">${icon('settings')}</button></div>
  </div>
  <main class="editor-layout">
   <aside class="hierarchy panel">
@@ -52,7 +55,7 @@ root.innerHTML=`
   </section>
   <aside class="inspector panel"><div class="panel-title"><span>Инспектор</span>${icon('settings',14)}</div><div id="inspector-content" class="inspector-content"></div></aside>
  </main>
- <footer class="statusbar"><span><i class="status-dot"></i><span id="footer-status">Готов к твоим идеям</span></span><span id="footer-hint">Перетаскивай объекты · Колесо — масштаб · F — вся сцена</span><span><span id="pointer-position">X 0 · Y 0</span><span class="footer-version">NIS-GameCenter 0.4</span></span></footer>
+ <footer class="statusbar"><span><i class="status-dot"></i><span id="footer-status">Готов к твоим идеям</span></span><span id="footer-hint">Перетаскивай объекты · Колесо — масштаб · F — вся сцена</span><span><span id="pointer-position">X 0 · Y 0</span><span class="footer-version">NIS-GameCenter 1.0</span></span></footer>
 </div><div id="popover" class="popover" hidden></div><div id="modal-root"></div><div id="toast" class="toast" role="status" hidden></div><input id="project-file" type="file" accept=".json,application/json" hidden/><input id="image-file" type="file" accept="image/png,image/jpeg,image/webp" hidden/>`;
 
 const viewport=new Viewport($('#scene-canvas'),{
@@ -107,8 +110,8 @@ function renderInspector(){
  const o=currentObject(),target=$('#inspector-content');
  if(!o){target.innerHTML=`<div class="scene-info-header">${icon('scene',25)}<div><h2>Настройки сцены</h2><span>Общие параметры игры</span></div></div><fieldset ${playing?'disabled':''} class="scene-fields">${field('Название','scene.name',project.scene.name,{type:'text'})}${field('Ширина','scene.width',project.scene.width,{min:100,max:4096})}${field('Высота','scene.height',project.scene.height,{min:100,max:4096})}${field('Гравитация','scene.gravity',project.scene.gravity,{min:-10000,max:10000,step:10})}${field('Цвет фона','scene.background',project.scene.background,{type:'color'})}<p class="component-help">Пиксели и секунды. Ось Y направлена вниз. Нажмите на объект, чтобы увидеть его компоненты.</p></fieldset>`;return;}
  let body=section('Transform','transform',pair('Позиция',field('X','transform.x',o.transform.x),field('Y','transform.y',o.transform.y))+field('Поворот °','transform.rotation',o.transform.rotation)+pair('Масштаб',field('X','transform.scaleX',o.transform.scaleX,{step:.1}),field('Y','transform.scaleY',o.transform.scaleY,{step:.1})));
- if(o.sprite){const s=o.sprite;body+=section('Sprite Renderer','sprite',field('Спрайт','sprite.kind',s.kind,{choices:palette.filter(p=>p.kind!=='camera').map(p=>[p.kind,p.name])})+field('Изображение','sprite.assetId',s.assetId||'',{choices:[['','Встроенный спрайт'],...project.assets.filter(a=>a.type==='image').map(a=>[a.id,a.name])]})+field('Цвет','sprite.color',s.color,{type:'color'})+pair('Размер',field('W','sprite.width',s.width,{min:1,max:4096}),field('H','sprite.height',s.height,{min:1,max:4096}))+field('Слой','sprite.layer',s.layer,{min:-1000,max:1000})+field('Видимый','sprite.visible',s.visible,{type:'checkbox'}));}
- if(o.rig)body+=section('Animator · кости','rig',`<p class="component-help">${o.rig.bones.length} костей · ${o.rig.clips.length} клипов</p><button id="edit-animation" type="button" class="script-edit-button">${icon('move',14)}Кости и анимация</button>`);
+ if(o.sprite){const s=o.sprite;body+=section('Sprite Renderer','sprite',field('Спрайт','sprite.kind',s.kind,{choices:palette.filter(p=>p.kind!=='camera').map(p=>[p.kind,p.name])})+field('Изображение','sprite.assetId',s.assetId||'',{choices:[['','Встроенный спрайт'],...project.assets.filter(a=>a.type==='image').map(a=>[a.id,a.name])]})+field('Цвет','sprite.color',s.color,{type:'color'})+pair('Размер',field('W','sprite.width',s.width,{min:1,max:4096}),field('H','sprite.height',s.height,{min:1,max:4096}))+field('Слой','sprite.layer',s.layer,{min:-1000,max:1000})+field('Видимый','sprite.visible',s.visible,{type:'checkbox'})+`<button id="edit-sprite" type="button" class="script-edit-button">${icon('image',14)}Нарисовать / изменить спрайт</button>`);}
+ if(o.rig)body+=section('Animator · кости','rig',`${field('Показывать кости','rig.visible',o.rig.visible!==false,{type:'checkbox'})}<p class="component-help">${o.rig.bones.length} костей · ${o.rig.clips.length} клипов</p><button id="edit-animation" type="button" class="script-edit-button">${icon('move',14)}Кости и анимация</button>`);
  else if(!o.camera)body+=`<button id="edit-animation" type="button" class="add-component">${icon('move',14)}Добавить анимацию · кости</button>`;
  if(o.rigidbody){const r=o.rigidbody;body+=section('Rigidbody 2D','rigidbody',field('Тип тела','rigidbody.type',r.type,{choices:[['dynamic','Dynamic — подвижный'],['static','Static — неподвижный']]})+field('Масса','rigidbody.mass',r.mass,{min:.01,max:10000,step:.1})+field('Гравитация ×','rigidbody.gravityScale',r.gravityScale,{min:-100,max:100,step:.1})+field('Упругость','rigidbody.restitution',r.restitution,{min:0,max:1,step:.05})+field('Трение','rigidbody.friction',r.friction,{min:0,max:1,step:.05})+field('Без вращения','rigidbody.freezeRotation',r.freezeRotation,{type:'checkbox'}),!o.collider?'Добавьте Collider, чтобы тело участвовало в физике.':'Гравитация, скорость и взаимодействие с другими телами.');}
  if(o.collider){const c=o.collider;body+=section(c.type==='box'?'Box Collider 2D':'Circle Collider 2D','collider',field('Форма','collider.type',c.type,{choices:[['box','Прямоугольник'],['circle','Окружность']]})+(c.type==='box'?pair('Размер',field('W','collider.width',c.width,{min:1,max:4096}),field('H','collider.height',c.height,{min:1,max:4096})):field('Радиус','collider.radius',c.radius,{min:1,max:2048}))+pair('Смещение',field('X','collider.offsetX',c.offsetX),field('Y','collider.offsetY',c.offsetY))+field('Триггер','collider.isTrigger',c.isTrigger,{type:'checkbox'}),c.isTrigger?'Обнаруживает касание, но не останавливает объект.':'Форма столкновения не зависит от изображения.');}
@@ -128,9 +131,9 @@ function renderBottom(){
  if(bottomTab==='lessons'){
   target.innerHTML=`<div class="course-bottom-summary"><span>7 класс · ${lessons.length} занятий по 45 минут</span><span>Пройдено ${completedLessons().length} / ${lessons.length}</span></div><div class="lesson-list">${lessons.map((l,i)=>{const chapter=chapters.find(c=>c.start===i);return `${chapter?`<h3 class="lesson-list-chapter">${esc(chapterLabel(chapter))} <small>Уроки ${chapter.start+1}–${chapter.end}</small></h3>`:''}<button class="lesson-list-item ${i===lessonIndex?'current':''}" data-lesson="${i}"><span class="lesson-number">${project.completedLessons?.includes(i)?icon('check',15):String(i+1).padStart(2,'0')}</span><span><b>${l.title}</b><small>${l.module} · ${l.time}</small></span>${icon('chevron',13)}</button>`;}).join('')}</div>`;return;
  }
- const builtin=assetFilter==='scripts'?[]:palette;
- const assets=project.assets.filter(a=>assetFilter==='scripts'?a.type==='script':assetFilter==='sprites'?a.type==='image':true);
- target.innerHTML=`<div class="assets-toolbar"><div class="asset-filters">${[['all','Все'],['sprites','Спрайты'],['scripts','Скрипты']].map(([v,l])=>`<button data-filter="${v}" class="${assetFilter===v?'active':''}">${l}</button>`).join('')}</div><div><button id="upload-image" class="quiet-button" ${playing?'disabled':''}>${icon('upload',12)}Изображение</button><button id="new-script" class="quiet-button" ${playing?'disabled':''}>${icon('plus',13)}Скрипт</button></div></div><div class="asset-grid">${builtin.map(p=>`<div class="asset-card" draggable="${!playing}" data-kind="${p.kind}" tabindex="0" role="button" aria-label="Добавить: ${p.name}" title="${p.note}. Двойной щелчок или перетащите на сцену"><div class="asset-preview"><img src="${thumbnail(p.kind,p.color)}" alt=""/><button class="asset-add" data-add="${p.kind}" title="Добавить ${p.name}" aria-label="Добавить ${p.name}">${icon('plus',13)}</button></div><span>${p.name}</span><small>${p.kind==='camera'?'Camera 2D':'Встроенный'}</small></div>`).join('')}${assets.map(a=>`<button class="asset-card ${a.type==='script'?'script-card':''}" data-asset="${esc(a.id)}" title="${a.type==='script'?'Открыть код':'Создать спрайт с изображением'}"><div class="asset-preview">${a.type==='script'?'<span class="script-symbol">JS</span>':`<img class="custom-asset" src="${esc(a.data)}" alt=""/>`}</div><span>${esc(a.name)}</span><small>${a.type==='script'?'JavaScript':'Изображение'}</small></button>`).join('')}</div>`;
+ const builtin=assetFilter==='scripts'?[]:assetFilter==='characters'?palette.filter(p=>p.kind==='player'):assetFilter==='objects'?palette.filter(p=>!['player','camera'].includes(p.kind)):palette;
+ const assets=project.assets.filter(a=>assetFilter==='scripts'?a.type==='script':assetFilter==='sprites'?a.type==='image':assetFilter==='characters'?a.type==='image'&&a.category==='character':assetFilter==='objects'?a.type==='image'&&a.category==='object':true);
+ target.innerHTML=`<div class="assets-toolbar"><div class="asset-filters">${[['all','Все'],['characters','Персонажи'],['objects','Объекты'],['sprites','Изображения'],['scripts','Скрипты']].map(([v,l])=>`<button data-filter="${v}" class="${assetFilter===v?'active':''}">${l}</button>`).join('')}</div><div><button id="draw-character" class="quiet-button" ${playing?'disabled':''}>${icon('image',12)}Рисовать персонажа</button><button id="draw-object" class="quiet-button" ${playing?'disabled':''}>${icon('cube',12)}Рисовать объект</button><button id="upload-image" class="quiet-button" ${playing?'disabled':''}>${icon('upload',12)}Изображение</button><button id="new-script" class="quiet-button" ${playing?'disabled':''}>${icon('plus',13)}Скрипт</button></div></div><div class="asset-grid">${builtin.map(p=>`<div class="asset-card" draggable="${!playing}" data-kind="${p.kind}" tabindex="0" role="button" aria-label="Добавить: ${p.name}" title="${p.note}. Двойной щелчок или перетащите на сцену"><div class="asset-preview"><img src="${thumbnail(p.kind,p.color)}" alt=""/><button class="asset-add" data-add="${p.kind}" title="Добавить ${p.name}" aria-label="Добавить ${p.name}">${icon('plus',13)}</button></div><span>${p.name}</span><small>${p.kind==='camera'?'Camera 2D':'Встроенный'}</small></div>`).join('')}${assets.map(a=>`<button class="asset-card ${a.type==='script'?'script-card':''}" data-asset="${esc(a.id)}" title="${a.type==='script'?'Открыть код':'Создать спрайт с изображением'}"><div class="asset-preview">${a.type==='script'?'<span class="script-symbol">JS</span>':`<img class="custom-asset" src="${esc(a.data)}" alt=""/>`}</div><span>${esc(a.name)}</span><small>${a.type==='script'?'JavaScript':'Изображение'}</small></button>`).join('')}</div>`;
 }
 function addLog(level,message){logs.push({level,message,time:new Date().toLocaleTimeString('ru-RU')});if(logs.length>200)logs.shift();$('#log-count').textContent=logs.length;$('#error-dot').hidden=!logs.some(l=>l.level==='error');if(bottomTab==='console')renderBottom();}
 function syntax(source){
@@ -157,16 +160,42 @@ function popup(anchor,html){const p=$('#popover');p.innerHTML=html;p.hidden=fals
 function closePopup(){$('#popover').hidden=true;}
 function modal(title,html,wide=false){modalCleanup?.();modalCleanup=null;$('#modal-root').innerHTML=`<div class="modal-backdrop"><section class="modal ${wide?'wide':''}" role="dialog" aria-modal="true" aria-label="${esc(title)}"><header><div><span class="modal-eyebrow">NIS-GAMECENTER / МАСТЕРСКАЯ ИГР</span><h2>${esc(title)}</h2></div><button id="modal-close" class="icon-button" aria-label="Закрыть">${icon('close',20)}</button></header><div class="modal-content">${html}</div></section></div>`;$('#modal-close').onclick=closeModal;$('.modal-backdrop').onclick=e=>{if(e.target===e.currentTarget)closeModal();};$('#modal-close').focus();}
 function closeModal(){modalCleanup?.();modalCleanup=null;$('#modal-root').innerHTML='';}
+
+function openSpriteEditor(category,target=null){
+ if(playing)return;closePopup();const asset=target?.sprite&&project.assets.find(a=>a.type==='image'&&a.id===target.sprite.assetId);
+ modal(category==='character'?'Мастерская персонажей':'Мастерская объектов',spriteEditorMarkup(category,target?.name),true);$('.modal').classList.add('workshop-modal');
+ modalCleanup=mountSpriteEditor($('.sprite-editor'),{category,data:asset?.data,name:asset?.name},(result,apply)=>{
+  if(project.assets.length>=100){toast('В проекте уже 100 ресурсов. Сохраните рисунок в PNG.');return;}
+  if(apply&&!target&&project.objects.length>=300){toast('В проекте уже 300 объектов. Сохраните спрайт в библиотеку.');return;}
+  if(!markHistory())return;const id=uid();project.assets.push({id,type:'image',category,name:result.name+'.png',data:result.data});
+  if(apply){let object=target;if(!object){object=makeObject(category==='character'?'player':'sprite',480,270);if(object.script&&!project.assets.some(a=>a.id===object.script.assetId))object.script=null;object.name=result.name;project.objects.push(object);}object.sprite??=componentDefaults('sprite');object.sprite.assetId=id;object.sprite.width=result.width;object.sprite.height=result.height;if(object.rig)object.rig.visible=false;selected=object.id;}
+  assetFilter=category==='character'?'characters':'objects';bottomTab='assets';closeModal();renderAll();changed();toast(apply?'Спрайт сохранён и применён. Проверь Collider отдельно.':'Спрайт сохранён в библиотеку.');
+ },closeModal);
+}
+function openBackgroundEditor(assetId=null){
+ if(playing)return;closePopup();const draft=clone(project);if(assetId)draft.scene.backdrop={theme:'plain',assetId,fit:'cover'};
+ modal('Фон сцены',backgroundMarkup(draft),true);$('.modal').classList.add('workshop-modal');
+ modalCleanup=mountBackgroundEditor($('.background-editor'),draft,(color,backdrop,uploads)=>{if(project.assets.length+uploads.length>100){toast('В проекте уже 100 ресурсов. Выбери существующую картинку.');return;}if(markHistory()){project.scene.background=color;project.scene.backdrop=backdrop;project.assets.push(...uploads);closeModal();renderAll();changed();toast('Фон сцены применён и включён в проект.');}},closeModal);
+}
+
 function openAnimationEditor(){
  if(playing||!currentObject())return;const object=currentObject();modal('Анимация · '+object.name,rigEditorMarkup(),true);$('.modal').classList.add('rig-modal');
- modalCleanup=mountRigEditor($('.rig-editor'),object,rig=>{if(markHistory()){object.rig=rig;closeModal();renderAll();changed();toast('Анимация сохранена. Запусти игру, чтобы увидеть её на сцене.');}},closeModal,project.assets.find(a=>a.id===object.sprite?.assetId&&a.type==='image')?.data);
+ modalCleanup=mountRigEditor($('.rig-editor'),object,rig=>{if(markHistory()){rig.visible=true;object.rig=rig;closeModal();renderAll();changed();toast('Анимация сохранена. Запусти игру, чтобы увидеть её на сцене.');}},closeModal,project.assets.find(a=>a.id===object.sprite?.assetId&&a.type==='image')?.data);
 }
 function confirmReplace(next){modal('Начать заново?',`<p>Текущий проект будет заменён. Скачайте его, если хотите сохранить отдельную копию.</p><div class="modal-actions"><button id="backup" class="secondary-button">Скачать текущий</button><button id="confirm-replace" class="primary-button">Открыть ${next==='demo'?'учебный пример':'пустой проект'}</button></div>`);$('#backup').onclick=download;$('#confirm-replace').onclick=()=>replaceProject(next==='demo'?createDemo():createEmpty());}
+function showReference(kind='guide'){
+ modal(kind==='guide'?'Методичка самостоятельного проекта':'Шпаргалка скриптов',`<div class="reference-actions"><button id="reference-guide" class="secondary-button">Методичка</button><button id="reference-cheatsheet" class="secondary-button">Шпаргалка</button><button id="reference-back" class="secondary-button">Вернуться к уроку</button><a class="reference-download" href="./public/materials/project-guide.html" download="NIS-GameCenter-project-guide.html">Скачать методичку и шпаргалку · HTML</a><button id="reference-print" class="secondary-button">Печать</button></div>${referenceMarkup(kind,syntax)}`,true);$('.modal').classList.add('reference-modal');
+ $('#reference-guide').onclick=()=>showReference('guide');$('#reference-cheatsheet').onclick=()=>showReference('cheatsheet');$('#reference-back').onclick=()=>showLesson(lessonIndex);$('#reference-print').onclick=()=>window.print();
+ if($('#recipe-search'))$('#recipe-search').oninput=e=>{const query=e.target.value.trim().toLowerCase();document.querySelectorAll('[data-recipe]').forEach(el=>el.hidden=!el.textContent.toLowerCase().includes(query));};
+ document.querySelectorAll('[data-copy-recipe]').forEach(b=>b.onclick=async()=>{const r=scriptRecipes.find(r=>r.id===b.dataset.copyRecipe);let copied=false;try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(r.source);copied=true;}}catch{}if(!copied){const pre=b.closest('section').querySelector('code'),selection=window.getSelection(),range=document.createRange();range.selectNodeContents(pre);selection.removeAllRanges();selection.addRange(range);try{copied=document.execCommand('copy');}catch{}if(copied)selection.removeAllRanges();}toast(copied?'Код скопирован. Проверь инструкцию по подключению над примером.':'Выдели код и скопируй через Ctrl+C.');});
+}
+
 function showLesson(index=lessonIndex){
  index=Number.isFinite(index)?Math.max(0,Math.min(lessons.length-1,Math.trunc(index))):0;lessonIndex=index;project.lesson=index;saveLocal();renderCourseProgress();if(bottomTab==='lessons')renderBottom();const l=lessons[index];
  modal(`Урок ${String(index+1).padStart(2,'0')}. ${l.title}`,lessonMarkup(index,completedLessons(),syntax),true);
  $('.modal').classList.add('course-modal');
  $('.course-nav-item.current')?.scrollIntoView({block:'nearest',inline:'nearest'});
+ document.querySelectorAll('[data-reference]').forEach(b=>b.onclick=()=>showReference(b.dataset.reference));
  document.querySelectorAll('[data-course-lesson]').forEach(button=>button.onclick=()=>showLesson(Number(button.dataset.courseLesson)));
  document.querySelectorAll('[data-visual-choice]').forEach(button=>button.onclick=()=>{
   const correct=Number(button.dataset.visualChoice)===lessonVisuals[index].correct;
@@ -214,7 +243,7 @@ function play(){
 }
 function stop(){gameAudio.stop();$('#game-hint').hidden=true;worker?.terminate();worker=null;playing=false;paused=false;keys.clear();viewport.runtime=null;$('#game-message').hidden=true;$('#score').textContent='0';updateTransport();viewport.draw();}
 function updateTransport(){
- for(const id of ['add-object','upload-image','new-script']){const button=document.getElementById(id);if(button)button.disabled=playing;}
+ for(const id of ['add-object','upload-image','new-script','draw-character','draw-object','background-open']){const button=document.getElementById(id);if(button)button.disabled=playing;}
  document.querySelectorAll('[data-add]').forEach(button=>button.disabled=playing);
  document.querySelectorAll('.asset-card[data-kind]').forEach(card=>card.draggable=!playing);
  $('#play').innerHTML=`${icon(playing?'stop':'play',14)}<span>${playing?'Стоп':'Играть'}</span><kbd>F5</kbd>`;$('#play').classList.toggle('running',playing);$('#pause').disabled=!playing;$('#pause').classList.toggle('active',paused);$('#step').disabled=!playing||!paused;$('#mode-label').textContent=playing?(paused?'ИГРА НА ПАУЗЕ':'ИГРА ЗАПУЩЕНА'):'РЕЖИМ РЕДАКТИРОВАНИЯ';$('#mode-label').classList.toggle('live',playing);$('#game-hud').hidden=!playing;$('#game-instructions').hidden=!playing;$('#world-label').textContent=playing?'GAME VIEW':'SCENE VIEW';$('#footer-status').textContent=playing?(paused?'Пауза · можно выполнить один шаг':'Игра запущена · фокус на сцене'):'Готов к твоим идеям';$('#undo').disabled=playing||!history.past.length;$('#redo').disabled=playing||!history.future.length;$('#stage-empty').hidden=playing||project.objects.some(o=>o.sprite&&o.active);renderInspector();$('#code-input').readOnly=playing;
@@ -253,15 +282,17 @@ $('#inspector-content').onchange=e=>{
  renderAll();changed();
 };
 $('#inspector-content').onclick=e=>{
+ if(e.target.closest('#edit-sprite')){const o=currentObject();openSpriteEditor(project.assets.find(a=>a.id===o.sprite?.assetId)?.category==='character'||o.tag==='Player'?'character':'object',o);return;}
  if(e.target.closest('#edit-animation')){openAnimationEditor();return;}
  const remove=e.target.closest('[data-remove]');if(remove){e.preventDefault();if(markHistory()){currentObject()[remove.dataset.remove]=null;renderAll();changed();}return;}
  if(e.target.closest('#duplicate'))duplicate();if(e.target.closest('#delete-object'))deleteObject();if(e.target.closest('#edit-script'))openScript(currentObject().script.assetId);
  const add=e.target.closest('#add-component');if(add){e.stopPropagation();const o=currentObject(),names={sprite:'Sprite Renderer',rigidbody:'Rigidbody 2D',collider:'Collider 2D',script:'Script',camera:'Camera 2D'};popup(add,`<span class="popover-label">КОМПОНЕНТЫ</span>${Object.entries(names).filter(([k])=>!o[k]).map(([k,v])=>`<button data-component="${k}">${icon(k==='script'?'code':'plus')}<span>${v}</span></button>`).join('')||'<p class="popover-empty">Все компоненты уже добавлены.</p>'}`);}
 };
 $('#bottom-content').onclick=e=>{
+ if(e.target.closest('#draw-character')){openSpriteEditor('character');return;}if(e.target.closest('#draw-object')){openSpriteEditor('object');return;}
  const filter=e.target.closest('[data-filter]');if(filter){assetFilter=filter.dataset.filter;renderBottom();return;}
  const add=e.target.closest('[data-add]');if(add){addObject(add.dataset.add);return;}
- const asset=e.target.closest('[data-asset]');if(asset){const a=project.assets.find(a=>a.id===asset.dataset.asset);if(a.type==='script')openScript(a.id);else if(!playing){addObject('sprite');currentObject().sprite.assetId=a.id;currentObject().name=a.name.replace(/\.[^.]+$/,'');renderAll();changed();}return;}
+ const asset=e.target.closest('[data-asset]');if(asset){const a=project.assets.find(a=>a.id===asset.dataset.asset);if(a.type==='script')openScript(a.id);else if(a.category==='background'){openBackgroundEditor(a.id);}else if(!playing){addObject(a.category==='character'?'player':'sprite');currentObject().sprite.assetId=a.id;currentObject().name=a.name.replace(/\.[^.]+$/,'');renderAll();changed();}return;}
  const lesson=e.target.closest('[data-lesson]');if(lesson)showLesson(Number(lesson.dataset.lesson));
  if(e.target.closest('#clear-console')){logs.length=0;$('#log-count').textContent=0;$('#error-dot').hidden=true;renderBottom();}
  if(e.target.closest('#upload-image'))$('#image-file').click();
@@ -285,11 +316,12 @@ $('#image-file').onchange=async e=>{
 };
 $('#play').onclick=play;$('#pause').onclick=()=>{paused=!paused;if(paused)gameAudio.stop();worker?.postMessage({type:'pause',paused});updateTransport();};$('#step').onclick=()=>worker?.postMessage({type:'step'});
 $('#download').onclick=download;$('#undo').onclick=()=>undo();$('#redo').onclick=()=>undo(true);$('#scene-settings').onclick=()=>{selected=null;renderHierarchy();renderInspector();viewport.set(project,selected);};
+$('#background-open').onclick=()=>openBackgroundEditor();
 $('#fit').onclick=()=>viewport.fit();$('#zoom').onclick=()=>viewport.fit();
 for(const key of ['grid','snap','colliders'])$('#'+key).onclick=()=>{viewport[key]=!viewport[key];$('#'+key).classList.toggle('active',viewport[key]);$('#'+key).setAttribute('aria-pressed',viewport[key]);viewport.draw();};
 $('#api-open').onclick=()=>modal('Справка по JavaScript',`<div class="api-document">${apiDoc}</div>`,true);$('#lessons-open').onclick=()=>showLesson();$('#lesson-card').onclick=()=>showLesson();
 window.addEventListener('keydown',e=>{
- if($('.rig-modal')&&e.key!=='Escape'){if(e.key==='F5')e.preventDefault();return;}
+ if(($('.rig-modal')||$('.workshop-modal')||$('.reference-modal'))&&e.key!=='Escape'){if(e.key==='F5')e.preventDefault();return;}
  if(e.key==='F5'){e.preventDefault();play();return;}if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();saveLocal();toast('Сохранено в этом браузере. Для переноса скачайте проект.');return;}
  if(e.key==='Escape'){closePopup();closeModal();if(playing)stop();return;}
  const typing=e.target.closest('input,textarea,select,[contenteditable]');if(typing)return;

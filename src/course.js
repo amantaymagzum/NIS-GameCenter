@@ -1,3 +1,4 @@
+import {finalLessons} from './course-final.js';
 import {animationLessons} from './course-animation.js';
 import {nextLessons} from './course-next.js';
 // The first five topics retain their original positions to preserve saved progress.
@@ -275,6 +276,6 @@ export const lessons = [
   }
 ];
 
-lessons.push(...nextLessons,...animationLessons);
+lessons.push(...nextLessons,...animationLessons,...finalLessons);
 
 export const LESSON_COUNT = lessons.length;

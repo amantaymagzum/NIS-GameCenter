@@ -1,3 +1,4 @@
+import {referencesMarkdown} from './project-guide.js';
 import {chapters,chapterForLesson,chapterLabel} from './chapters.js';
 import {lessons} from './course.js';
 import {icon} from './icons.js';
@@ -12,6 +13,7 @@ export function lessonMarkup(index,completed,highlight) {
       <div class="course-progress-label"><span>Пройдено</span><b>${completed.length} / ${lessons.length}</b></div>
       <progress class="course-progress-bar" value="${completed.length}" max="${lessons.length}" aria-label="Прогресс курса"></progress>
       <div class="course-nav-list">${chapters.map(c=>`<section class="course-chapter" aria-labelledby="chapter-${c.id}"><h3 id="chapter-${c.id}" class="course-chapter-heading">${esc(chapterLabel(c))}<small>Уроки ${c.start+1}–${c.end}</small></h3><div class="course-chapter-lessons">${lessons.slice(c.start,c.end).map((l,n)=>{const i=c.start+n;return `<button type="button" data-course-lesson="${i}" class="course-nav-item ${i===index?'current':''} ${completed.includes(i)?'completed':''}" ${i===index?'aria-current="step"':''}><span>${completed.includes(i)?icon('check',13):String(i+1).padStart(2,'0')}</span><span><b>${esc(l.title)}</b><small>${esc(l.module)}</small></span></button>`;}).join('')}</div></section>`).join('')}</div>
+      <button type="button" data-reference="guide" class="course-download reference-link">${icon('book',13)}Методичка проекта</button><button type="button" data-reference="cheatsheet" class="course-download reference-link">${icon('code',13)}Шпаргалка скриптов</button>
       <button type="button" id="course-download" class="course-download">${icon('download',13)}Текст курса · Markdown</button>
       <a class="course-download" href="./public/materials/illustrated-course.html" download="NIS-GameCenter-illustrated-course.html">${icon('image',13)}Курс с картинками · HTML</a>
     </nav>
@@ -41,5 +43,5 @@ export function courseMarkdown(){
     const chapter=chapters.find(c=>c.start===i);
     const heading=chapter?`## ${chapterLabel(chapter)}\n\n${chapter.description}\n\nУроки ${chapter.start+1}–${chapter.end}.\n\n`:'';
     return heading+`### Урок ${i+1}. ${l.title}\n\n${l.subtitle}\n\n#### Цели\n\n${l.goals.map(g=>'- '+g).join('\n')}\n\n${l.theory.map(t=>`#### ${t.title}\n\n${t.text}`).join('\n\n')}\n${code}\n#### Практика\n\n${l.steps.map((s,n)=>`${n+1}. ${s}`).join('\n')}\n\n**Задание:** ${l.task}\n\n#### Критерии результата\n\n${l.checks.map(c=>'- '+c).join('\n')}\n\n#### Самопроверка\n\n${l.quiz.map(q=>`**${q.question}**\n\n${q.answer}`).join('\n\n')}\n\n**Дополнительное задание:** ${l.challenge}\n\n**Домашняя работа:** ${l.homework}\n`;
-  }).join('\n---\n\n');
+  }).join('\n---\n\n')+'\n---\n\n'+referencesMarkdown();
 }

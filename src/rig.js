@@ -22,6 +22,7 @@ export function validateRig(rig){
   const num=(v,min,max)=>typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max;
   const name=v=>typeof v==='string'&&v.trim().length>0&&v.length<=60;
   if(!rig||!Array.isArray(rig.bones)||rig.bones.length>RIG_LIMITS.bones||!Array.isArray(rig.clips)||rig.clips.length>RIG_LIMITS.clips||typeof rig.hideSprite!=='boolean')fail();
+  if(rig.visible!==undefined&&typeof rig.visible!=='boolean')fail();
   const ids=new Set();
   for(const b of rig.bones){
     if(!b||!name(b.id)||!(/^[a-zA-Z0-9_-]+$/.test(b.id))||Object.hasOwn(Object.prototype,b.id)||ids.has(b.id)||!name(b.name)||(b.parent!==null&&!ids.has(b.parent))||!num(b.x,-2048,2048)||!num(b.y,-2048,2048)||!num(b.length,1,2048)||!num(b.angle,-3600,3600)||!num(b.width,1,128)||!/^#[\da-f]{6}$/i.test(b.color))fail();
